@@ -41,7 +41,7 @@ const globalInit = async () => {
   const componentsCoreRemote = {
     ...registry,
     remote: 'components-core',
-    defaultVersion: '0.7.6'
+    defaultVersion: '0.7.10'
   };
 
   remoteLoaderPreset({
@@ -61,7 +61,7 @@ const globalInit = async () => {
       'components-admin': {
         ...registry,
         remote: 'components-admin',
-        defaultVersion: '1.1.151'
+        defaultVersion: '1.1.191'
       },
       'components-thirdparty': {
         ...registry,

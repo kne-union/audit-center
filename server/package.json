@@ -1,17 +1,17 @@
 {
   "name": "audit-center",
   "version": "1.0.0",
-  "description": "",
+  "description": "独立部署的审计与可观测中心服务端",
   "main": "index.js",
   "scripts": {
     "init": "husky",
     "dev": "nodemon ./index.js",
     "start": "node ./index.js",
-    "test": "mocha test/**/*.test.js",
-    "test:coverage": "nyc --reporter=html --reporter=text mocha test/**/*.test.js",
+    "test": "mocha test/**/*.test.js --exit",
+    "test:coverage": "nyc --reporter=html --reporter=text mocha test/**/*.test.js --exit",
     "build:md": "npx @kne/md-doc",
     "start:md": "npx @kne/md-doc --watch",
-    "prettier": "prettier --config .prettierrc --write '{libs/**/*,index}.{js,jsx,ts,tsx,json,css,scss}'",
+    "prettier": "prettier --config ../.prettierrc --write '{libs/**/*,index}.{js,jsx,ts,tsx,json,css,scss}'",
     "lint-staged": "npx lint-staged"
   },
   "lint-staged": {
@@ -19,7 +19,7 @@
       "git add"
     ],
     "{libs/**/*,index}.{js,jsx,ts,tsx,json,css,scss}": [
-      "prettier --config .prettierrc --write",
+      "prettier --config ../.prettierrc --write",
       "git add"
     ]
   },
@@ -43,8 +43,9 @@
     "@fastify/static": "^10.1.11",
     "@fastify/swagger": "^9.9.5",
     "@kne/fastify-account": "^2.0.13",
-    "@kne/fastify-aliyun": "^1.1.8",
+    "@kne/fastify-aliyun": "^1.1.10",
     "@kne/fastify-app-runtime": "^0.1.10",
+    "@kne/fastify-audit": "^0.1.0",
     "@kne/fastify-file-manager": "^3.2.0",
     "@kne/fastify-message": "^2.1.1",
     "@kne/fastify-namespace": "^1.2.1",
@@ -52,7 +53,6 @@
     "@kne/fastify-response-data-format": "^1.0.0",
     "@kne/fastify-sequelize": "^4.0.5",
     "@kne/fastify-task": "^3.0.2",
-    "@kne/fastify-tenant": "^1.0.5",
     "fastify": "^5.12.8",
     "fastify-cron": "^1.4.0",
     "fastify-plugin": "^6.0.1",

@@ -36,7 +36,7 @@
     "type": "git",
     "url": "git+https://github.com/kne-union/audit-center.git"
   },
-  "keywords": [],
+  "keywords": ["audit", "observability"],
   "author": "linzp",
   "license": "ISC",
   "bugs": {

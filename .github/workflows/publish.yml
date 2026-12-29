@@ -9,3 +9,5 @@ jobs:
     if: github.event.pull_request.merged == true
     uses: kne-union/actions/.github/workflows/publish-fullstack-app-workflow.yml@master
     secrets: inherit
+    with:
+      node-versions: '["22","24","26"]'
