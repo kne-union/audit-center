@@ -1,0 +1,30 @@
+{
+  "id": ".",
+  "short_name": "audit-center",
+  "name": "audit-center",
+  "description": "独立部署的审计与可观测中心",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "theme_color": "#4183F0",
+  "background_color": "#ffffff"
+}
