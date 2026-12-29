@@ -2,10 +2,6 @@ import { useEffect } from 'react';
 import RemoteLoader, { createWithRemoteLoader } from '@kne/remote-loader';
 import AppChildrenRouter from '@kne/app-children-router';
 import { Navigate } from 'react-router-dom';
-import Admin from '@components/Admin';
-
-import TenantAdmin from '@components/TenantAdmin';
-
 import { getOidcClient } from './commons/oidcClient';
 import './index.scss';
 
@@ -24,7 +20,7 @@ const App = createWithRemoteLoader({
 })(({ remoteModules, globalPreset }) => {
   const [Global, AfterUserLoginLayout, AfterAdminUserLoginLayout] = remoteModules;
   const baseUrl = '';
-  const systemName = 'Audit-center';
+  const systemName = '审计中心';
   const isOidcClient = globalPreset.oidcMode === 'central';
 
   const adminNavigation = {
@@ -33,19 +29,14 @@ const App = createWithRemoteLoader({
     defaultTitle: systemName,
     list: [
       {
+        key: 'audit',
+        title: '审计',
+        path: `${baseUrl}/admin/audit`
+      },
+      {
         key: 'task',
         title: '任务管理',
         path: `${baseUrl}/admin/task`
-      },
-      {
-        key: 'tenant',
-        title: '租户管理',
-        path: `${baseUrl}/admin/tenant`
-      },
-      {
-        key: 'sample',
-        title: '示例模块',
-        path: `${baseUrl}/admin/sample`
       },
       {
         key: 'user',
@@ -121,12 +112,12 @@ const App = createWithRemoteLoader({
             list={[
               {
                 index: true,
-                element: <Navigate to={`${baseUrl}/admin/sample`} replace />
+                element: <Navigate to={`${baseUrl}/admin/audit`} replace />
               },
               {
-                path: 'tenant/*',
-                title: '租户管理',
-                element: <RemoteLoader module="components-admin:TenantAdmin" baseUrl={baseUrl + '/admin'} />
+                path: 'audit/*',
+                title: '审计',
+                element: <RemoteLoader module="components-admin:Audit" baseUrl={`${baseUrl}/admin/audit`} />
               },
               {
                 path: 'task/*',
@@ -150,9 +141,7 @@ const App = createWithRemoteLoader({
               }
             ].filter(Boolean)}
           >
-            <Admin baseUrl={baseUrl + '/admin'}>
-              <RemoteLoader module="components-admin:Admin" baseUrl={baseUrl + '/admin'} />
-            </Admin>
+            <RemoteLoader module="components-admin:Admin" baseUrl={baseUrl + '/admin'} />
           </AppChildrenRouter>
         </Protected>
       )
@@ -160,40 +149,8 @@ const App = createWithRemoteLoader({
   ];
 
   routes.push({
-    path: 'join-tenant',
-    title: 'Join Tenant',
-    element: (
-      <Protected>
-        <AfterUserLoginLayout>
-          <RemoteLoader module="components-admin:Tenant@JoinInvitation" />
-        </AfterUserLoginLayout>
-      </Protected>
-    )
-  });
-  routes.push({
-    path: 'login-tenant',
-    title: 'Login Tenant',
-    element: (
-      <Protected>
-        <AfterUserLoginLayout>
-          <RemoteLoader module="components-admin:Tenant@LoginTenant" tenantPath={`${baseUrl}/tenant-admin`} />
-        </AfterUserLoginLayout>
-      </Protected>
-    )
-  });
-
-  routes.push({
-    path: 'tenant-admin/*',
-    element: (
-      <Protected>
-        <TenantAdmin baseUrl={`${baseUrl}/tenant-admin`} />
-      </Protected>
-    )
-  });
-
-  routes.push({
     path: '*',
-    element: <Navigate to={`${baseUrl}/tenant-admin`} replace />
+    element: <Navigate to={`${baseUrl}/admin`} replace />
   });
 
   return (

@@ -1,6 +1,12 @@
 
+const audit = require('@kne/fastify-audit');
+const { createAuditConnections, buildAuditOptions, compressResponses } = require('./libs/audit-config');
+
 const fastify = require('fastify')({
   logger: true,
+  // 只信任本机和内网代理转发的客户端 IP
+  trustProxy: 'loopback,linklocal,uniquelocal',
+  genReqId: audit.genReqId,
   querystringParser: str => require('qs').parse(str)
 });
 
@@ -16,16 +22,10 @@ const appPackageJson = fs.existsSync(path.join(__dirname, '../package.json')) ? 
 const options = {
   name: 'project',
   prefix: `/api/${version}`,
+  auditPrefix: `/api/${version}/audit`,
   taskCron: '*/1 * * * *',
   getUserModel: () => {
     return fastify.account.models.user;
-  },
-  getTenantModels: () => {
-    return {
-      tenant: fastify.tenant.models.tenant,
-      tenantUser: fastify.tenant.models.tenantUser,
-      tenantOrg: fastify.tenant.models.tenantOrg
-    };
   }
 };
 
@@ -48,20 +48,21 @@ const createServer = () => {
 
   fastify.register(
     require('fastify-plugin')(async fastify => {
+      const db = {
+        dialect: fastify.config.DB_DIALECT,
+        host: fastify.config.DB_HOST,
+        port: fastify.config.DB_PORT,
+        database: fastify.config.DB_DATABASE,
+        username: fastify.config.DB_USERNAME,
+        password: fastify.config.DB_PASSWORD
+      };
       fastify.register(require('@kne/fastify-sequelize'), {
-        db: {
-          dialect: fastify.config.DB_DIALECT,
-          host: fastify.config.DB_HOST,
-          port: fastify.config.DB_PORT,
-          database: fastify.config.DB_DATABASE,
-          username: fastify.config.DB_USERNAME,
-          password: fastify.config.DB_PASSWORD
-        },
+        db,
+        connections: createAuditConnections(db, fastify.config),
         modelsGlobOptions: {
           syncOptions: {}
         },
-        getUserModel: options.getUserModel,
-        getTenantModels: options.getTenantModels
+        getUserModel: options.getUserModel
       });
 
       fastify.register(require('@kne/fastify-account'), {
@@ -117,25 +118,15 @@ const createServer = () => {
         }
       });
 
-      fastify.register(require('@kne/fastify-tenant'), {
-        prefix: `${options.prefix}/tenant`,
-        getUserModel: options.getUserModel,
-        permissionsProfile: path.resolve(__dirname, './libs/permissions.js'),
-        onPermissionChange: payload => fastify.oidc.onPermissionChange(payload)
-      });
-
       // .env 里的值不一定写入 process.env（@fastify/env 7 起不再写入），fastify-oidc 的环境变量默认值可能读不到，需显式传入。
       // 切 central 只需改 AUTH_MODE / OIDC_* 环境变量，业务代码不变。
       // legacyToken:false = 不再兼容旧 X-User-Token，资源接口只接受 OIDC access_token（前端由 components-admin:Oidc 注入 Bearer）。
       fastify.register(require('@kne/fastify-oidc'), {
         mode: fastify.config.AUTH_MODE || 'standalone',
-        selfClient: { clientName: 'Audit-center' },
+        selfClient: { clientName: '审计中心' },
         origin: fastify.config.ORIGIN,
         keyEncryptionSecret: fastify.config.OIDC_KEY_SECRET,
         legacyToken: false,
-        // 部署到应用中心时宿主注入 OIDC_APP_CODE 等；带本地租户数据，以 independent 模式托管宿主同步过来的租户
-        tenant: () => fastify.tenant,
-        app: { tenantMode: 'independent' },
         // 未配置的项不传，避免 undefined 覆盖插件的环境变量默认值
         ...(fastify.config.OIDC_CLIENT_ID ? { clientId: fastify.config.OIDC_CLIENT_ID } : {}),
         ...(fastify.config.OIDC_AUDIENCE ? { audience: fastify.config.OIDC_AUDIENCE } : {}),
@@ -154,10 +145,37 @@ const createServer = () => {
 
   fastify.register(
     require('fastify-plugin')(async fastify => {
+      const { OSS_REGION, OSS_BUCKET, OSS_ACCESS_KEY_ID, OSS_ACCESS_KEY_SECRET, AUDIT_STORAGE_DIR } = fastify.config;
+      const ossEnabled = !!(OSS_REGION && OSS_BUCKET && OSS_ACCESS_KEY_ID && OSS_ACCESS_KEY_SECRET);
+
       fastify.register(require('@kne/fastify-file-manager'), {
         prefix: `${options.prefix}/static`,
         root: path.resolve('./static')
       });
+
+      if (ossEnabled) {
+        fastify.register(require('@kne/fastify-aliyun'), {
+          prefix: `${options.prefix}/aliyun`,
+          // 本应用只用对象存储，语音接口仅管理员可访问
+          createAuthenticate: () => [fastify.account.authenticate.user, fastify.account.authenticate.admin],
+          oss: {
+            baseDir: 'audit-center',
+            region: OSS_REGION,
+            accessKeyId: OSS_ACCESS_KEY_ID,
+            accessKeySecret: OSS_ACCESS_KEY_SECRET,
+            bucket: OSS_BUCKET
+          }
+        });
+      }
+
+      await fastify.register(
+        audit,
+        buildAuditOptions(fastify.config, {
+          prefix: options.auditPrefix,
+          release: appPackageJson.version,
+          storage: ossEnabled ? { provider: 'oss', adapter: () => fastify.aliyun.services.oss } : AUDIT_STORAGE_DIR ? { provider: 'local', root: AUDIT_STORAGE_DIR } : null
+        })
+      );
     })
   );
 
@@ -197,6 +215,8 @@ const createServer = () => {
   );
 
   fastify.register(require('@kne/fastify-response-data-format'));
+  // 须在响应包装之后执行
+  fastify.addHook('onSend', compressResponses(options.auditPrefix));
 };
 
 module.exports = {
