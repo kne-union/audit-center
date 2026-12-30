@@ -1,6 +1,6 @@
 {
   "name": "@kne/audit-center",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "独立部署的审计与可观测中心",
   "scripts": {
     "init": "node scripts/post-init.js && npm run init-server && husky && npx @kne/npm-tools deployPrompts fastify-project",

@@ -61,7 +61,7 @@ const globalInit = async () => {
       'components-admin': {
         ...registry,
         remote: 'components-admin',
-        defaultVersion: '1.1.191'
+        defaultVersion: '1.1.194'
       },
       'components-thirdparty': {
         ...registry,

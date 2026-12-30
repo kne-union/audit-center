@@ -1,6 +1,6 @@
 {
   "name": "audit-center",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "独立部署的审计与可观测中心服务端",
   "main": "index.js",
   "scripts": {
@@ -45,7 +45,7 @@
     "@kne/fastify-account": "^2.0.13",
     "@kne/fastify-aliyun": "^1.1.10",
     "@kne/fastify-app-runtime": "^0.1.10",
-    "@kne/fastify-audit": "^0.1.0",
+    "@kne/fastify-audit": "^0.1.4",
     "@kne/fastify-file-manager": "^3.2.0",
     "@kne/fastify-message": "^2.1.1",
     "@kne/fastify-namespace": "^1.2.1",
